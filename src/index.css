@@ -1,0 +1,225 @@
+@import "tailwindcss";
+
+/* ── Custom Protocol Theme ── */
+:root {
+  --protocol-green-900: #0a1f1b;
+  --protocol-green-800: #0d2b24;
+  --protocol-green-700: #123830;
+  --protocol-green-600: #1a4d42;
+  --protocol-green-500: #267a68;
+  --protocol-green-400: #34a088;
+  --protocol-green-300: #5fc4ae;
+  --protocol-green-200: #96dccd;
+  --protocol-green-100: #c8efe7;
+  --protocol-green-50: #e8f7f3;
+  --protocol-white: #f2f5f4;
+  --protocol-gold: #d4a853;
+}
+
+body {
+  margin: 0;
+  background: var(--protocol-green-900);
+  color: var(--protocol-white);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ── Glassmorphism base ── */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 16px;
+}
+
+.glass-panel-light {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+}
+
+/* ── Scrollbar styling ── */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+/* ── Table styles ── */
+.protocol-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.protocol-table th {
+  text-align: left;
+  padding: 12px 16px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.4);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.protocol-table td {
+  padding: 12px 16px;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.85);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+.protocol-table tr:hover td {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+/* ── Status badges ── */
+.badge-success {
+  background: rgba(52, 160, 136, 0.15);
+  color: #34a088;
+  border: 1px solid rgba(52, 160, 136, 0.3);
+}
+.badge-warning {
+  background: rgba(212, 168, 83, 0.15);
+  color: #d4a853;
+  border: 1px solid rgba(212, 168, 83, 0.3);
+}
+.badge-danger {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+/* ── Input styling ── */
+.protocol-input {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 8px 12px;
+  color: white;
+  font-size: 0.85rem;
+  font-family: 'Inter', sans-serif;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  outline: none;
+  width: 100%;
+}
+.protocol-input::placeholder {
+  color: rgba(255, 255, 255, 0.3);
+}
+.protocol-input:focus {
+  border-color: rgba(52, 160, 136, 0.5);
+  box-shadow: 0 0 0 3px rgba(52, 160, 136, 0.1);
+}
+
+/* ── Button ── */
+.protocol-btn {
+  background: linear-gradient(135deg, #267a68 0%, #1a4d42 100%);
+  border: none;
+  border-radius: 8px;
+  padding: 8px 20px;
+  color: white;
+  font-family: 'Inter', sans-serif;
+  font-weight: 500;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.protocol-btn:hover {
+  background: linear-gradient(135deg, #34a088 0%, #267a68 100%);
+  box-shadow: 0 4px 15px rgba(52, 160, 136, 0.3);
+}
+.protocol-btn-secondary {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  padding: 8px 20px;
+  color: rgba(255, 255, 255, 0.8);
+  font-family: 'Inter', sans-serif;
+  font-weight: 500;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.protocol-btn-secondary:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* ── Fuel bar ── */
+.fuel-bar {
+  height: 8px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+.fuel-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 1s ease;
+}
+.fuel-bar-fill.safe {
+  background: linear-gradient(90deg, #267a68, #34a088);
+}
+.fuel-bar-fill.warning {
+  background: linear-gradient(90deg, #d4a853, #e2b95e);
+}
+.fuel-bar-fill.critical {
+  background: linear-gradient(90deg, #ef4444, #dc2626);
+}
+
+/* ── Toggle switch ── */
+.toggle {
+  position: relative;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+}
+.toggle input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+.toggle .slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 24px;
+  transition: 0.3s;
+}
+.toggle .slider::before {
+  content: "";
+  position: absolute;
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background: white;
+  border-radius: 50%;
+  transition: 0.3s;
+}
+.toggle input:checked + .slider {
+  background: #267a68;
+}
+.toggle input:checked + .slider::before {
+  transform: translateX(20px);
+}
+
+/* ── Logo text ── */
+.logo-text {
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  background: linear-gradient(135deg, #5fc4ae 0%, #34a088 40%, #d4a853 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
