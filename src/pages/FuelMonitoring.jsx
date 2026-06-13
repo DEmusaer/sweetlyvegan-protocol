@@ -1,18 +1,17 @@
-import { useState, useEffect } from 'react'
-
-const initialTanks = [
-  { id: 1, name: 'Tank A — Biodiesel', level: 78, capacity: 10000, unit: 'L', autoDispatch: false, status: 'safe' },
-  { id: 2, name: 'Tank B — HVO (Hydrotreated)', level: 42, capacity: 8000, unit: 'L', autoDispatch: false, status: 'warning' },
-  { id: 3, name: 'Tank C — Standard Diesel', level: 91, capacity: 15000, unit: 'L', autoDispatch: true, status: 'safe' },
-  { id: 4, name: 'Tank D — AdBlue', level: 15, capacity: 2000, unit: 'L', autoDispatch: false, status: 'critical' },
-  { id: 5, name: 'Tank E — Recycled Veg Oil', level: 63, capacity: 5000, unit: 'L', autoDispatch: true, status: 'safe' },
-]
+import { useState, useEffect, useCallback } from 'react'
+import { listTanks, updateTank, toggleAutoDispatch } from '../api/tanks'
 
 export default function FuelMonitoring() {
-  const [tanks, setTanks] = useState(initialTanks)
+  const [tanks, setTanks] = useState([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    listTanks().then(data => { setTanks(data); setLoading(false) })
+  }, [])
 
   // Simulate IoT — random fluctuation every 4 seconds
   useEffect(() => {
+    if (loading || tanks.length === 0) return
     const interval = setInterval(() => {
       setTanks(prev => prev.map(tank => {
         const delta = (Math.random() - 0.5) * 2
@@ -22,11 +21,12 @@ export default function FuelMonitoring() {
       }))
     }, 4000)
     return () => clearInterval(interval)
-  }, [])
+  }, [loading, tanks.length])
 
-  const toggleDispatch = (id) => {
-    setTanks(tanks.map(t => t.id === id ? { ...t, autoDispatch: !t.autoDispatch } : t))
-  }
+  const toggleDispatch = useCallback(async (id, current) => {
+    const updated = await toggleAutoDispatch(id, current)
+    if (updated) setTanks(prev => prev.map(t => t.id === id ? { ...t, autoDispatch: !current } : t))
+  }, [])
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
@@ -86,7 +86,7 @@ export default function FuelMonitoring() {
                   {tank.autoDispatch && <span style={{ color: '#34a088', marginLeft: 4 }}>● Active</span>}
                 </div>
                 <label className="toggle">
-                  <input type="checkbox" checked={tank.autoDispatch} onChange={() => toggleDispatch(tank.id)} />
+                  <input type="checkbox" checked={tank.autoDispatch} onChange={() => toggleDispatch(tank.id, tank.autoDispatch)} />
                   <span className="slider" />
                 </label>
               </div>

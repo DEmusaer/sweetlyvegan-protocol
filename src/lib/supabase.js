@@ -1,96 +1,97 @@
-import { createClient } from '@supabase/supabase-js'
-
-// Get these from your Supabase dashboard:
-// Project Settings → API → Project URL & anon public key
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY
-
-// Fallback for development — will work without Supabase configured
-const isConfigured = supabaseUrl && supabaseAnonKey
-
-export const supabase = isConfigured
-  ? createClient(supabaseUrl, supabaseAnonKey)
-  : null
-
 /**
- * Subscribe to real-time changes on a table (for IoT simulation / live updates)
- * Returns an unsubscribe function. Only works if Supabase is configured.
- * 
- * @param {string} tableName - The table to subscribe to
- * @param {function} callback - Called with (payload) on each change
- * @param {string} event - '*' | 'INSERT' | 'UPDATE' | 'DELETE'
- * @returns {function} unsubscribe
+ * Supabase client with graceful fallback to local state.
+ * App works without Supabase configured — all calls fall back gracefully.
  */
-export function subscribeToTable(tableName, callback, event = '*') {
-  if (!supabase) {
-    console.warn(`[Supabase] Not configured. Cannot subscribe to ${tableName}.`)
-    return () => {}
-  }
 
-  const channel = supabase
-    .channel(`${tableName}-changes`)
-    .on(
-      'postgres_changes',
-      { event, schema: 'public', table: tableName },
-      (payload) => callback(payload)
-    )
-    .subscribe()
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL || ''
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY || ''
 
-  return () => {
-    supabase.removeChannel(channel)
+let supabaseClient = null
+
+export async function getSupabase() {
+  if (supabaseClient) return supabaseClient
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) return null
+  try {
+    const { createClient } = await import('@supabase/supabase-js')
+    supabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+    return supabaseClient
+  } catch {
+    return null
   }
 }
 
+export function isConfigured() {
+  return !!(SUPABASE_URL && SUPABASE_ANON_KEY)
+}
+
 /**
- * CRUD helpers that gracefully fall back to local state if Supabase isn't configured.
- * The app works immediately without any backend — just add Supabase credentials when ready.
+ * Creates CRUD helpers for a given table, with optional field mapping.
+ * Falls back to local state if Supabase is not configured.
  */
-export function createCrudHelpers(tableName, fallbackStorage = null) {
-  const inMemory = fallbackStorage || []
+export function createCrudHelpers(tableName, { fieldMap = {}, seedData = [] } = {}) {
+  const toDb = (data) => {
+    const db = {}
+    for (const [frontend, backend] of Object.entries(fieldMap)) {
+      if (data[frontend] !== undefined) db[backend] = data[frontend]
+    }
+    return db
+  }
+
+  const fromDb = (data) => {
+    const front = {}
+    for (const [frontend, backend] of Object.entries(fieldMap)) {
+      if (data[backend] !== undefined) front[frontend] = data[backend]
+    }
+    return { ...data, ...front }
+  }
+
+  let localData = [...seedData]
+  let localIdCounter = seedData.length + 1
+
+  function localGetId() {
+    return `${tableName.slice(0, 2).toUpperCase()}-${String(localIdCounter++).padStart(4, '0')}`
+  }
 
   return {
     async list() {
-      if (!supabase) return { data: [...inMemory], error: null, isFallback: true }
-      const { data, error } = await supabase.from(tableName).select('*').order('created_at', { ascending: false })
-      if (error) return { data: [...inMemory], error, isFallback: true }
-      return { data, error: null, isFallback: false }
+      const sb = await getSupabase()
+      if (!sb) return [...localData]
+      const { data, error } = await sb.from(tableName).select('*').order('created_at', { ascending: false })
+      if (error) return [...localData]
+      return (data || []).map(fromDb)
     },
 
-    async insert(record) {
-      if (!supabase) {
-        const newRecord = { ...record, id: Date.now(), created_at: new Date().toISOString() }
-        inMemory.unshift(newRecord)
-        return { data: [newRecord], error: null, isFallback: true }
+    async create(item) {
+      const sb = await getSupabase()
+      if (!sb) {
+        const newItem = { ...item, id: localGetId(), created_at: new Date().toISOString() }
+        localData.unshift(newItem)
+        return newItem
       }
-      const { data, error } = await supabase.from(tableName).insert([record]).select()
-      if (error) return { data: [record], error, isFallback: true }
-      return { data, error: null, isFallback: false }
+      const { data, error } = await sb.from(tableName).insert(toDb(item)).select().single()
+      if (error) return null
+      return fromDb(data)
     },
 
     async update(id, updates) {
-      if (!supabase) {
-        const idx = inMemory.findIndex(r => r.id === id)
-        if (idx >= 0) {
-          inMemory[idx] = { ...inMemory[idx], ...updates }
-          return { data: [inMemory[idx]], error: null, isFallback: true }
-        }
-        return { data: [updates], error: null, isFallback: true }
+      const sb = await getSupabase()
+      if (!sb) {
+        localData = localData.map(d => d.id === id ? { ...d, ...updates } : d)
+        return localData.find(d => d.id === id)
       }
-      const { data, error } = await supabase.from(tableName).update(updates).eq('id', id).select()
-      if (error) return { data: [updates], error, isFallback: true }
-      return { data, error: null, isFallback: false }
+      const { data, error } = await sb.from(tableName).update(toDb(updates)).eq('id', id).select().single()
+      if (error) return null
+      return fromDb(data)
     },
 
     async remove(id) {
-      if (!supabase) {
-        const idx = inMemory.findIndex(r => r.id === id)
-        if (idx >= 0) inMemory.splice(idx, 1)
-        return { data: null, error: null, isFallback: true }
+      const sb = await getSupabase()
+      if (!sb) {
+        localData = localData.filter(d => d.id !== id)
+        return true
       }
-      const { data, error } = await supabase.from(tableName).delete().eq('id', id)
-      return { data, error, isFallback: false }
-    }
+      const { error } = await sb.from(tableName).delete().eq('id', id)
+      return !error
+    },
   }
 }
-
-export default supabase

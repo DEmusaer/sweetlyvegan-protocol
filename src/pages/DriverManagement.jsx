@@ -1,26 +1,28 @@
-import { useState } from 'react'
-
-const initialDrivers = [
-  { id: 1, name: 'Dave Simmons', phone: '07700 123456', vehicle: 'Mercedes Sprinter LWB', type: '3.5t Van', adr: true, available: true },
-  { id: 2, name: 'Sarah Khan', phone: '07700 654321', vehicle: 'Ford Transit 350', type: '3.5t Van', adr: false, available: true },
-  { id: 3, name: 'Mike O\'Brien', phone: '07700 789012', vehicle: 'MAN TGS 18.240', type: '7.5t Truck', adr: true, available: false },
-  { id: 4, name: 'Emma Watson', phone: '07700 345678', vehicle: 'Iveco Daily 35C', type: '3.5t Van', adr: false, available: true },
-  { id: 5, name: 'James Carter', phone: '07700 901234', vehicle: 'DAF LF 260', type: '12t Truck', adr: true, available: true },
-]
+import { useState, useEffect, useCallback } from 'react'
+import { listDrivers, createDriver, updateDriver } from '../api/drivers'
 
 export default function DriverManagement() {
-  const [drivers, setDrivers] = useState(initialDrivers)
+  const [drivers, setDrivers] = useState([])
+  const [loading, setLoading] = useState(true)
   const [newDriver, setNewDriver] = useState({ name: '', phone: '', vehicle: '', type: '3.5t Van', adr: false })
 
-  const addDriver = () => {
-    if (!newDriver.name) return
-    setDrivers([...drivers, { ...newDriver, id: drivers.length + 1, available: true }])
-    setNewDriver({ name: '', phone: '', vehicle: '', type: '3.5t Van', adr: false })
-  }
+  useEffect(() => {
+    listDrivers().then(data => { setDrivers(data); setLoading(false) })
+  }, [])
 
-  const toggleAvailable = (id) => {
-    setDrivers(drivers.map(d => d.id === id ? { ...d, available: !d.available } : d))
-  }
+  const addDriver = useCallback(async () => {
+    if (!newDriver.name) return
+    const driver = await createDriver(newDriver)
+    if (driver) {
+      setDrivers(prev => [...prev, driver])
+      setNewDriver({ name: '', phone: '', vehicle: '', type: '3.5t Van', adr: false })
+    }
+  }, [newDriver])
+
+  const toggleAvailable = useCallback(async (id, current) => {
+    const updated = await updateDriver(id, { available: !current })
+    if (updated) setDrivers(prev => prev.map(d => d.id === id ? { ...d, available: !current } : d))
+  }, [])
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
